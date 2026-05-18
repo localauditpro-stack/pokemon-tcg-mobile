@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>Pokemon TCG - Quick Add</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#1a1a2e;--surface:#16213e;--surface2:#0f3460;--accent:#e94560;--accent2:#00b4d8;--green:#00c853;--gold:#ffd700;--text:#e8e8e8;--text-muted:#8899aa;--border:#2a3a5a;--radius:12px}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0;overflow-x:hidden}
+.header{background:linear-gradient(135deg,#1a1a2e,#16213e);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.header h1{font-size:18px;font-weight:700;background:linear-gradient(90deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .count{font-size:12px;color:var(--text-muted);background:var(--surface);padding:4px 10px;border-radius:20px}
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border)}
+.tab{flex:1;padding:12px;text-align:center;font-size:13px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.section{display:none;padding:16px}
+.section.active{display:block}
+
+/* Quick Add Form */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-weight:600}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:15px;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-row-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+
+.lang-toggle{display:flex;gap:6px;margin-bottom:14px}
+.lang-btn{flex:1;padding:10px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.2s}
+.lang-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.cond-toggle{display:flex;gap:4px;flex-wrap:wrap}
+.cond-btn{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:11px;font-weight:600;cursor:pointer;transition:.2s}
+.cond-btn.active{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+
+.type-toggle{display:flex;gap:6px}
+.type-btn{flex:1;padding:10px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:.2s}
+.type-btn.active{background:var(--surface2);color:var(--text);border-color:var(--accent2)}
+
+.grading-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:none}
+.grading-section.show{display:block}
+.grading-section h3{font-size:12px;color:var(--gold);margin-bottom:10px}
+
+.submit-btn{width:100%;padding:14px;border-radius:var(--radius);border:none;background:linear-gradient(135deg,var(--accent),#ff6b6b);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px;transition:transform .1s}
+.submit-btn:active{transform:scale(.97)}
+
+/* Pending Cards List */
+.pending-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;position:relative}
+.pending-card .pc-name{font-weight:700;font-size:14px}
+.pending-card .pc-set{font-size:12px;color:var(--text-muted);margin-top:2px}
+.pending-card .pc-details{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pending-card .pc-tag{font-size:10px;padding:3px 8px;border-radius:6px;background:var(--surface2);color:var(--text-muted);font-weight:600}
+.pending-card .pc-tag.lang{background:#1a3a2a;color:var(--green)}
+.pending-card .pc-tag.price{background:#2a2a1a;color:var(--gold)}
+.pending-card .pc-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.pending-card .pc-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pending-card .pc-btn.del{color:var(--accent)}
+
+/* Export section */
+.export-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:16px}
+.export-box h3{font-size:14px;margin-bottom:6px}
+.export-box p{font-size:12px;color:var(--text-muted);margin-bottom:14px}
+.export-btn{padding:12px 28px;border-radius:var(--radius);border:none;background:var(--green);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin:4px}
+.export-btn.secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+.export-btn:active{transform:scale(.97)}
+
+.status-msg{text-align:center;padding:8px;font-size:12px;color:var(--green);display:none}
+.status-msg.show{display:block}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:13px}
+
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Pokemon TCG Quick Add</h1>
+  <span class="count" id="pendingCount">0 pending</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="add" onclick="switchTab('add',this)">+ Add Card</div>
+  <div class="tab" data-tab="pending" onclick="switchTab('pending',this)">Pending</div>
+  <div class="tab" data-tab="export" onclick="switchTab('export',this)">Sync</div>
+</div>
+
+<div class="section active" id="sec-add">
+  <div class="form-group">
+    <label>Card Name</label>
+    <input id="cardName" placeholder="e.g. Charizard ex" autocomplete="off">
+  </div>
+
+  <div class="form-group">
+    <label>Set</label>
+    <input id="cardSet" placeholder="e.g. Obsidian Flames" autocomplete="off">
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>Card Number</label>
+      <input id="cardNum" placeholder="e.g. 125/197">
+    </div>
+    <div class="form-group">
+      <label>Rarity</label>
+      <select id="cardRarity">
+        <option value="">Select...</option>
+        <option>Common</option>
+        <option>Uncommon</option>
+        <option>Rare</option>
+        <option>Holo Rare</option>
+        <option>Holofoil</option>
+        <option>Ultra Rare</option>
+        <option>Art Rare</option>
+        <option>Special Art Rare</option>
+        <option>Illustration Rare</option>
+        <option>Secret Rare</option>
+        <option>Hyper Rare</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Language</label>
+    <div class="lang-toggle">
+      <div class="lang-btn active" onclick="setLang('ENG',this)">ENG</div>
+      <div class="lang-btn" onclick="setLang('JPN',this)">JPN</div>
+      <div class="lang-btn" onclick="setLang('CHN',this)">CHN</div>
+      <div class="lang-btn" onclick="setLang('KOR',this)">KOR</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Condition</label>
+    <div class="cond-toggle">
+      <div class="cond-btn active" onclick="setCond('Near Mint',this)">Near Mint</div>
+      <div class="cond-btn" onclick="setCond('Lightly Played',this)">LP</div>
+      <div class="cond-btn" onclick="setCond('Moderately Played',this)">MP</div>
+      <div class="cond-btn" onclick="setCond('Heavily Played',this)">HP</div>
+      <div class="cond-btn" onclick="setCond('Damaged',this)">DMG</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Type</label>
+    <div class="type-toggle">
+      <div class="type-btn active" onclick="setType('single',this)">Raw Single</div>
+      <div class="type-btn" onclick="setType('slab',this)">Graded Slab</div>
+      <div class="type-btn" onclick="setType('sealed',this)">Sealed</div>
+    </div>
+  </div>
+
+  <div class="grading-section" id="gradingSection">
+    <h3>Grading Details</h3>
+    <div class="form-row-3">
+      <div class="form-group">
+        <label>Grader</label>
+        <select id="grader">
+          <option value="">Select...</option>
+          <option>PSA</option>
+          <option>CGC</option>
+          <option>BGS</option>
+          <option>ACE</option>
+          <option>AP</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Grade</label>
+        <input id="grade" type="number" step="0.5" min="1" max="10" placeholder="10">
+      </div>
+      <div class="form-group">
+        <label>Cert #</label>
+        <input id="certNum" placeholder="Optional">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-row-3">
+    <div class="form-group">
+      <label>Qty</label>
+      <input id="cardQty" type="number" value="1" min="1">
+    </div>
+    <div class="form-group">
+      <label>Cost (AUD)</label>
+      <input id="cardCost" type="number" step="0.01" placeholder="0.00">
+    </div>
+    <div class="form-group">
+      <label>Price (AUD)</label>
+      <input id="cardPrice" type="number" step="0.01" placeholder="Market">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Variance</label>
+    <select id="cardVariance">
+      <option value="Normal">Normal</option>
+      <option value="Holofoil">Holofoil</option>
+      <option value="Reverse Holofoil">Reverse Holofoil</option>
+      <option value="1st Edition">1st Edition</option>
+      <option value="1st Edition Holofoil">1st Edition Holofoil</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label>Notes</label>
+    <textarea id="cardNotes" placeholder="Optional — where purchased, condition details, etc." rows="2"></textarea>
+  </div>
+
+  <div class="form-group">
+    <label>Source</label>
+    <div class="form-row">
+      <select id="cardSource">
+        <option value="in-store">In-Store</option>
+        <option value="ebay">eBay</option>
+        <option value="tcgplayer">TCGPlayer</option>
+        <option value="trade">Trade</option>
+        <option value="pack">Pack Opening</option>
+        <option value="online-other">Online (Other)</option>
+        <option value="gift">Gift</option>
+      </select>
+      <input id="cardSourceDetail" placeholder="Shop/Seller name">
+    </div>
+  </div>
+
+  <button class="submit-btn" onclick="addCard()">Add to Pending</button>
+  <div class="status-msg" id="addStatus"></div>
+</div>
+
+<div class="section" id="sec-pending">
+  <div id="pendingList"></div>
+  <div class="empty-state" id="pendingEmpty">
+    <div class="icon">📋</div>
+    <p>No pending cards.<br>Add some from the first tab!</p>
+  </div>
+</div>
+
+<div class="section" id="sec-export">
+  <div class="export-box">
+    <h3>Sync to Dashboard</h3>
+    <p>Export your pending cards so the dashboard can import them next time you open it on your PC.</p>
+    <div style="margin-bottom:10px">
+      <button class="export-btn" onclick="exportJSON()">Download JSON</button>
+    </div>
+    <div>
+      <button class="export-btn secondary" onclick="copyJSON()">Copy to Clipboard</button>
+    </div>
+  </div>
+
+  <div class="export-box">
+    <h3>Quick CSV Export</h3>
+    <p>Export as CSV compatible with Collectr format for direct import.</p>
+    <button class="export-btn secondary" onclick="exportCSV()">Download CSV</button>
+  </div>
+
+  <div class="export-box">
+    <h3>Clear All Pending</h3>
+    <p>Remove all pending cards after you've synced.</p>
+    <button class="export-btn" style="background:var(--accent)" onclick="clearAll()">Clear Pending</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let pending = JSON.parse(localStorage.getItem('pokePending') || '[]');
+let currentLang = 'ENG';
+let currentCond = 'Near Mint';
+let currentType = 'single';
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sec-' + tab).classList.add('active');
+  if (tab === 'pending') renderPending();
+}
+
+function setLang(lang, el) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setCond(cond, el) {
+  currentCond = cond;
+  document.querySelectorAll('.cond-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setType(type, el) {
+  currentType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('gradingSection').classList.toggle('show', type === 'slab');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function detectEra(set) {
+  const s = (set || '').toLowerCase();
+  if (/^(sv|scarlet|violet|paldea|obsidian|temporal|stellar|terastal|prismatic|surging|journey|shrouded|destined|battle partners|paradise dragona|super electric|mask of change|night wanderer|crimson haze|raging surf|wild force|cyber judge|shiny treasure|triplet beat|snow hazard|clay burst|ruler|mega symphonia|glory of team)/.test(s)) return 'Scarlet & Violet';
+  if (/^(s\d|sw|sword|shield|vmax|vstar|astral|brilliant|lost|silver|crown|eevee heroes|paradigm|dark phantasma|incandescent|battle region|white flare|black bolt)/.test(s)) return 'Sword & Shield';
+  if (/^(sm|sun|moon|gx|ultra prism|celestial|unbroken|cosmic|unified|hidden fates|shining legends|team up|detective)/.test(s)) return 'Sun & Moon';
+  if (/^(xy|break|ancient origins|phantom|primal|roaring|steam|fates collide|evolutions|generations|furious|flash)/.test(s)) return 'XY';
+  if (/^(bw|black|white|boundaries|plasma|legendary treasures|dark explorers|next destinies|noble victories|emerging powers|dragons exalted)/.test(s)) return 'Black & White';
+  if (/^(dp|diamond|pearl|platinum|hgss|heartgold|soulsilver|call of legends|triumphant|undaunted|unleashed)/.test(s)) return 'Diamond & Pearl';
+  if (/^(base|jungle|fossil|rocket|gym|neo|legendary collection|expedition|aquapolis|skyridge|lost link)/.test(s)) return 'Classic';
+  return 'Unknown';
+}
+
+function addCard() {
+  const name = document.getElementById('cardName').value.trim();
+  const set = document.getElementById('cardSet').value.trim();
+  if (!name) { toast('Enter a card name'); return; }
+  if (!set) { toast('Enter a set name'); return; }
+
+  const card = {
+    id: 'mob_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    productName: name,
+    set: set,
+    cardNumber: document.getElementById('cardNum').value.trim() || '',
+    rarity: document.getElementById('cardRarity').value || '',
+    language: currentLang,
+    condition: currentCond,
+    productType: currentType,
+    variance: document.getElementById('cardVariance').value || 'Normal',
+    quantity: parseInt(document.getElementById('cardQty').value) || 1,
+    costBasis: parseFloat(document.getElementById('cardCost').value) || 0,
+    currentPrice: parseFloat(document.getElementById('cardPrice').value) || 0,
+    notes: document.getElementById('cardNotes').value.trim(),
+    source: document.getElementById('cardSource').value,
+    sourceDetail: document.getElementById('cardSourceDetail').value.trim(),
+    era: detectEra(set),
+    dateAdded: new Date().toISOString().split('T')[0],
+    addedVia: 'mobile-intake',
+    imageUrl: null,
+    imageConfirmed: false
+  };
+
+  // Add grading if slab
+  if (currentType === 'slab') {
+    const grader = document.getElementById('grader').value;
+    const grade = parseFloat(document.getElementById('grade').value);
+    if (grader && grade) {
+      card.grading = {
+        grader: grader,
+        grade: grade,
+        label: grade >= 10 ? 'Gem Mint' : grade >= 9 ? 'Mint' : grade >= 8 ? 'NM/Mint' : grade >= 7 ? 'Near Mint' : 'Good',
+        certNumber: document.getElementById('certNum').value.trim() || null
+      };
+    }
+  }
+
+  pending.push(card);
+  savePending();
+  toast('Added: ' + name);
+
+  // Reset form (keep language and condition)
+  document.getElementById('cardName').value = '';
+  document.getElementById('cardSet').value = '';
+  document.getElementById('cardNum').value = '';
+  document.getElementById('cardRarity').value = '';
+  document.getElementById('cardQty').value = '1';
+  document.getElementById('cardCost').value = '';
+  document.getElementById('cardPrice').value = '';
+  document.getElementById('cardNotes').value = '';
+  document.getElementById('cardSourceDetail').value = '';
+  document.getElementById('cardName').focus();
+}
+
+function savePending() {
+  localStorage.setItem('pokePending', JSON.stringify(pending));
+  updateCount();
+}
+
+function updateCount() {
+  document.getElementById('pendingCount').textContent = pending.length + ' pending';
+}
+
+function renderPending() {
+  const list = document.getElementById('pendingList');
+  const empty = document.getElementById('pendingEmpty');
+  if (!pending.length) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = pending.map((c, i) => `
+    <div class="pending-card">
+      <div class="pc-actions">
+        <button class="pc-btn del" onclick="removePending(${i})">×</button>
+      </div>
+      <div class="pc-name">${esc(c.productName)}</div>
+      <div class="pc-set">${esc(c.set)}${c.cardNumber ? ' #' + c.cardNumber : ''}</div>
+      <div class="pc-details">
+        <span class="pc-tag lang">${c.language}</span>
+        <span class="pc-tag">${c.condition}</span>
+        <span class="pc-tag">${c.variance}</span>
+        ${c.quantity > 1 ? '<span class="pc-tag">×' + c.quantity + '</span>' : ''}
+        ${c.costBasis ? '<span class="pc-tag price">Cost: $' + c.costBasis.toFixed(2) + '</span>' : ''}
+        ${c.currentPrice ? '<span class="pc-tag price">$' + c.currentPrice.toFixed(2) + '</span>' : ''}
+        ${c.grading ? '<span class="pc-tag" style="background:#2a1a2a;color:#e94560">' + c.grading.grader + ' ' + c.grading.grade + '</span>' : ''}
+        ${c.source ? '<span class="pc-tag">' + c.source + '</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function removePending(i) {
+  pending.splice(i, 1);
+  savePending();
+  renderPending();
+  toast('Removed');
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function exportJSON() {
+  if (!pending.length) { toast('No pending cards'); return; }
+  const blob = new Blob([JSON.stringify(pending, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pending-cards.json';
+  a.click();
+  toast('Downloaded pending-cards.json');
+}
+
+function copyJSON() {
+  if (!pending.length) { toast('No pending cards'); return; }
+  navigator.clipboard.writeText(JSON.stringify(pending, null, 2)).then(() => {
+    toast('Copied to clipboard!');
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = JSON.stringify(pending, null, 2);
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('Copied to clipboard!');
+  });
+}
+
+function exportCSV() {
+  if (!pending.length) { toast('No pending cards'); return; }
+  const header = 'Folder,Category,Set,Product Name,Card Number,Rarity,Variance,Grading,Condition,Cost Basis,Quantity,Market Price,Sleeved,Wishlist,Date Added';
+  const rows = pending.map(c => {
+    const grading = c.grading ? c.grading.grader + ' ' + c.grading.grade + ' ' + (c.grading.label || '') : 'Ungraded';
+    return [
+      'Main', 'Pokemon', c.set, c.productName, c.cardNumber, c.rarity || '',
+      c.variance || 'Normal', grading, c.condition,
+      c.costBasis ? c.costBasis.toFixed(4) : '0.0000',
+      c.quantity, c.currentPrice ? c.currentPrice.toFixed(2) : '0',
+      '0', 'false', c.dateAdded
+    ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',');
+  });
+  const csv = header + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pending-cards-' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  toast('Downloaded CSV');
+}
+
+function clearAll() {
+  if (!pending.length) return;
+  if (confirm('Clear all ' + pending.length + ' pending cards? Make sure you\'ve exported first!')) {
+    pending = [];
+    savePending();
+    renderPending();
+    toast('Cleared!');
+  }
+}
+
+// Init
+updateCount();
+
+// Register service worker for offline use
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
